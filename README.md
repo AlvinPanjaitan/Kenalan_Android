@@ -10,13 +10,3 @@ Aplikasi mobile sosial kampus berbasis Kotlin & Jetpack Compose untuk proyek akh
 - **Maps & Location:** OSMdroid + Google Play Services Location
 - **Local Persistence:** Jetpack DataStore (Light/Dark Theme & Settings)
 
-## Cara Menjalankan
-1. Buka folder `kenalan-android` di **Android Studio**.
-2. Salin `local.properties.example` menjadi `local.properties` (file ini masuk `.gitignore` agar kredensial tidak pernah ter-commit ke repository).
-3. Isi nilai `SUPABASE_URL` dan `SUPABASE_ANON_KEY` di `local.properties`:
-   ```properties
-   SUPABASE_URL=https://your-project-id.supabase.co
-   SUPABASE_ANON_KEY=your-supabase-anon-key
-   APP_URL=https://your-app-domain.com
-   ```
-4. Sync Gradle lalu jalankan aplikasi di emulator atau perangkat Android (minSdk 26 / Android 8.0+).
