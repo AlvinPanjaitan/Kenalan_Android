@@ -1,0 +1,6 @@
+# Copy this file to `local.properties` (gitignored) and fill in your credentials.
+# Android Studio automatically adds `sdk.dir` when you open the project.
+
+SUPABASE_URL=https://your-project-id.supabase.co
+SUPABASE_ANON_KEY=your-supabase-anon-key
+APP_URL=https://your-app-domain.com

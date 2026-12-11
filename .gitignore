@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+build/
+app/build/
+
+# Local configuration & secrets (NEVER commit API keys or SDK paths)
+local.properties
+.env
+.env.*
+
+# Android Studio / IntelliJ
+*.iml
+.idea/
+*.hprof
+.cxx/
+captures/
+.externalNativeBuild/
+
+# Keystore files
+*.jks
+*.keystore
+
+# OS generated files
+.DS_Store
+Thumbs.db
