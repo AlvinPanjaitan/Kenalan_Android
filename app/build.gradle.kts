@@ -102,6 +102,7 @@ dependencies {
     implementation(libs.okhttp.logging)
 
     implementation(libs.coil.compose)
+    implementation(libs.coil.svg)
     implementation(libs.osmdroid.android)
     implementation(libs.play.services.location)
 

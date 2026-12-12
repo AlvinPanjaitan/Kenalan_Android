@@ -34,8 +34,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -97,14 +98,16 @@ fun WelcomeScreen(
     modifier: Modifier = Modifier
 ) {
     val view = LocalView.current
+    val restoreLightBars = MaterialTheme.colorScheme.background.luminance() > 0.5f
     if (!view.isInEditMode) {
-        SideEffect {
+        DisposableEffect(view, restoreLightBars) {
             val window = (view.context as? Activity)?.window
-            if (window != null) {
-                WindowCompat.getInsetsController(window, view).apply {
-                    isAppearanceLightStatusBars = false
-                    isAppearanceLightNavigationBars = false
-                }
+            val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+            controller?.isAppearanceLightStatusBars = false
+            controller?.isAppearanceLightNavigationBars = false
+            onDispose {
+                controller?.isAppearanceLightStatusBars = restoreLightBars
+                controller?.isAppearanceLightNavigationBars = restoreLightBars
             }
         }
     }
