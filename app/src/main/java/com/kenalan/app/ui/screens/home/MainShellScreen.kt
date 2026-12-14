@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +33,8 @@ import com.kenalan.app.data.AppContainer
 import com.kenalan.app.domain.model.UserProfile
 import com.kenalan.app.ui.components.KenalanEmptyState
 import com.kenalan.app.ui.navigation.MainTab
+import com.kenalan.app.ui.screens.map.MapTabScreen
+import com.kenalan.app.ui.screens.map.MapTabViewModel
 import com.kenalan.app.ui.screens.profile.ProfileTabScreen
 import com.kenalan.app.ui.screens.profile.ProfileTabViewModel
 
@@ -114,13 +115,25 @@ fun MainShellScreen(
                 .padding(bottom = innerPadding.calculateBottomPadding())
         ) {
             when (selectedTab) {
-                MainTab.MAP -> TabSectionFrame(
-                    title = "Map & Stamps",
-                    subtitle = "Aktivitas Location Stamp di sekitar kampus",
-                    icon = Icons.Rounded.LocationOn,
-                    emptyTitle = "Peta & Feed Location Stamp",
-                    emptySubtitle = "Peta OpenStreetMap, lokasi GPS, info cuaca kampus, dan feed stamp 24 jam akan tampil di tab ini."
-                )
+                MainTab.MAP -> {
+                    val mapVm: MapTabViewModel = viewModel(
+                        key = "map_tab_$userId",
+                        factory = MapTabViewModel.factory(
+                            userId = userId,
+                            stampRepository = container.stampRepository,
+                            locationContextRepository = container.locationContextRepository,
+                            settingsDataStore = container.settingsDataStore
+                        )
+                    )
+                    MapTabScreen(
+                        currentUserId = userId,
+                        currentProfile = initialProfile,
+                        viewModel = mapVm,
+                        onOpenProfileTab = { selectedTabName = MainTab.PROFILE.name },
+                        onOpenStampThread = { stamp -> mapVm.inspectStampLocation(stamp) },
+                        onOpenUserProfile = { }
+                    )
+                }
 
                 MainTab.EXPLORE -> TabSectionFrame(
                     title = "Explore",
