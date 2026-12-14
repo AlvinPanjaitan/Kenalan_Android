@@ -18,7 +18,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.kenalan.app.data.AppContainer
-import com.kenalan.app.domain.model.ThemeMode
 import com.kenalan.app.ui.screens.auth.ActivateNfcScreen
 import com.kenalan.app.ui.screens.auth.ActivateNfcViewModel
 import com.kenalan.app.ui.screens.auth.ForgotPasswordScreen
@@ -28,13 +27,22 @@ import com.kenalan.app.ui.screens.auth.LoginViewModel
 import com.kenalan.app.ui.screens.auth.SessionUiState
 import com.kenalan.app.ui.screens.auth.SessionViewModel
 import com.kenalan.app.ui.screens.auth.WelcomeScreen
-import com.kenalan.app.ui.screens.home.AuthenticatedHomeScreen
+import com.kenalan.app.ui.screens.home.MainShellScreen
+import com.kenalan.app.ui.screens.settings.SettingsScreen
+import com.kenalan.app.ui.screens.settings.SettingsViewModel
+
+private val AUTH_ROUTES = setOf(
+    Routes.WELCOME,
+    Routes.LOGIN,
+    Routes.FORGOT_PASSWORD,
+    Routes.ACTIVATE_NFC,
+    Routes.ACTIVATE_NFC_WITH_TOKEN
+)
 
 @Composable
 fun KenalanNavHost(
     container: AppContainer,
     sessionViewModel: SessionViewModel,
-    themeMode: ThemeMode,
     modifier: Modifier = Modifier
 ) {
     val sessionState by sessionViewModel.sessionState.collectAsStateWithLifecycle()
@@ -65,7 +73,7 @@ fun KenalanNavHost(
         val currentRoute = navController.currentBackStackEntry?.destination?.route
         when (sessionState) {
             is SessionUiState.Authenticated -> {
-                if (currentRoute != Routes.HOME) {
+                if (currentRoute == null || currentRoute in AUTH_ROUTES) {
                     navController.navigate(Routes.HOME) {
                         popUpTo(0) { inclusive = true }
                     }
@@ -73,7 +81,7 @@ fun KenalanNavHost(
             }
 
             SessionUiState.Unauthenticated -> {
-                if (currentRoute == Routes.HOME) {
+                if (currentRoute != null && currentRoute !in AUTH_ROUTES) {
                     navController.navigate(Routes.WELCOME) {
                         popUpTo(0) { inclusive = true }
                     }
@@ -169,12 +177,26 @@ fun KenalanNavHost(
 
         composable(Routes.HOME) {
             val authed = sessionState as? SessionUiState.Authenticated
-            AuthenticatedHomeScreen(
+            if (authed != null) {
+                MainShellScreen(
+                    userId = authed.userId,
+                    initialProfile = authed.profile,
+                    container = container,
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onProfileUpdated = sessionViewModel::updateProfileInSession
+                )
+            }
+        }
+
+        composable(Routes.SETTINGS) {
+            val authed = sessionState as? SessionUiState.Authenticated
+            val settingsVm: SettingsViewModel = viewModel(
+                factory = SettingsViewModel.factory(container.settingsDataStore)
+            )
+            SettingsScreen(
+                viewModel = settingsVm,
                 email = authed?.email.orEmpty(),
-                profile = authed?.profile,
-                themeMode = themeMode,
-                onSelectThemeMode = sessionViewModel::setThemeMode,
-                onRefreshProfile = sessionViewModel::refreshProfile,
+                onBack = { navController.popBackStack() },
                 onSignOut = {
                     sessionViewModel.signOut {
                         navController.navigate(Routes.WELCOME) {

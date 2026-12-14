@@ -7,6 +7,7 @@ object Routes {
     const val ACTIVATE_NFC = "activate_nfc"
     const val ACTIVATE_NFC_WITH_TOKEN = "activate_nfc/{token}"
     const val HOME = "home"
+    const val SETTINGS = "settings"
 
     fun activateNfc(token: String? = null): String {
         val cleaned = token?.trim().orEmpty()

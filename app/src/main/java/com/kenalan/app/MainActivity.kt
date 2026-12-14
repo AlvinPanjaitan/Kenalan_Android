@@ -30,8 +30,7 @@ class MainActivity : ComponentActivity() {
             KenalanTheme(themeMode = themeMode) {
                 KenalanNavHost(
                     container = appContainer,
-                    sessionViewModel = sessionViewModel,
-                    themeMode = themeMode
+                    sessionViewModel = sessionViewModel
                 )
             }
         }
