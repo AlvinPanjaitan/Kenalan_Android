@@ -3,6 +3,7 @@ package com.kenalan.app.ui.screens.settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,7 +44,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,8 +67,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kenalan.app.domain.model.StampAudience
 import com.kenalan.app.domain.model.ThemeMode
+import com.kenalan.app.ui.components.KenalanConfirmDialog
 import com.kenalan.app.ui.components.KenalanEmptyState
 import com.kenalan.app.ui.components.KenalanLoadingState
+import com.kenalan.app.ui.components.KenalanTopToastHost
 import com.kenalan.app.ui.components.UserAvatar
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -94,11 +96,11 @@ fun SettingsScreen(
         }
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = {
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
             TopAppBar(
                 title = {
                     Text(
@@ -266,11 +268,18 @@ fun SettingsScreen(
                 )
             }
         }
+        }
+
+        KenalanTopToastHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 
     if (accountState.showPasswordDialog) {
         AlertDialog(
             onDismissRequest = { if (!accountState.isChangingPassword) viewModel.dismissPasswordDialog() },
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Ganti Password") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -418,29 +427,16 @@ fun SettingsScreen(
     }
 
     if (showSignOutDialog) {
-        AlertDialog(
-            onDismissRequest = { showSignOutDialog = false },
-            title = { Text("Keluar dari Kenalan?") },
-            text = { Text("Kamu perlu masuk lagi dengan email dan password untuk mengakses akunmu.") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showSignOutDialog = false
-                        onSignOut()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    )
-                ) {
-                    Text("Keluar")
-                }
+        KenalanConfirmDialog(
+            title = "Keluar dari Kenalan?",
+            message = "Kamu perlu masuk lagi dengan email dan password untuk mengakses akunmu.",
+            confirmLabel = "Keluar",
+            icon = Icons.AutoMirrored.Rounded.Logout,
+            onConfirm = {
+                showSignOutDialog = false
+                onSignOut()
             },
-            dismissButton = {
-                TextButton(onClick = { showSignOutDialog = false }) {
-                    Text("Batal")
-                }
-            }
+            onDismiss = { showSignOutDialog = false }
         )
     }
 }

@@ -3,6 +3,7 @@ package com.kenalan.app.ui.screens.history
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -25,9 +26,6 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,11 +34,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -58,9 +54,11 @@ import coil.compose.AsyncImage
 import com.kenalan.app.domain.model.ColorCode
 import com.kenalan.app.domain.model.LocationStamp
 import com.kenalan.app.domain.model.StampAudience
+import com.kenalan.app.ui.components.KenalanConfirmDialog
 import com.kenalan.app.ui.components.KenalanEmptyState
 import com.kenalan.app.ui.components.KenalanErrorState
 import com.kenalan.app.ui.components.KenalanLoadingState
+import com.kenalan.app.ui.components.KenalanTopToastHost
 import com.kenalan.app.ui.theme.KenalanThemeTokens
 import com.kenalan.app.util.TimeUtils
 
@@ -84,11 +82,11 @@ fun StampHistoryScreen(
         }
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = {
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
             TopAppBar(
                 title = {
                     Column {
@@ -193,29 +191,21 @@ fun StampHistoryScreen(
                 }
             }
         }
+        }
+
+        KenalanTopToastHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 
     if (uiState.pendingDeleteStamp != null) {
-        AlertDialog(
-            onDismissRequest = { viewModel.requestDelete(null) },
-            title = { Text("Hapus Stamp dari History?") },
-            text = { Text("Stamp ini akan dihapus permanen beserta seluruh balasannya.") },
-            confirmButton = {
-                Button(
-                    onClick = viewModel::confirmDelete,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    )
-                ) {
-                    Text("Hapus")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.requestDelete(null) }) {
-                    Text("Batal")
-                }
-            }
+        KenalanConfirmDialog(
+            title = "Hapus Stamp dari History?",
+            message = "Stamp ini akan dihapus permanen beserta seluruh balasannya.",
+            confirmLabel = "Hapus",
+            onConfirm = viewModel::confirmDelete,
+            onDismiss = { viewModel.requestDelete(null) }
         )
     }
 }

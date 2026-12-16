@@ -47,7 +47,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
@@ -74,8 +73,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kenalan.app.BuildConfig
 import com.kenalan.app.domain.model.ColorCode
 import com.kenalan.app.ui.components.ColorCodeBadge
+import com.kenalan.app.ui.components.KenalanConfirmDialog
 import com.kenalan.app.ui.components.KenalanErrorState
 import com.kenalan.app.ui.components.KenalanLoadingState
+import com.kenalan.app.ui.components.KenalanTopToastHost
 import com.kenalan.app.ui.components.SendPingSheet
 import com.kenalan.app.ui.components.SocialLinksSection
 import com.kenalan.app.ui.components.UserAvatar
@@ -111,11 +112,11 @@ fun UserProfileScreen(
 
     val profile = uiState.profile
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = {
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
             Column {
                 TopAppBar(
                     title = {
@@ -540,6 +541,12 @@ fun UserProfileScreen(
                 }
             }
         }
+        }
+
+        KenalanTopToastHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 
     if (uiState.showPingDialog && profile != null) {
@@ -556,6 +563,7 @@ fun UserProfileScreen(
     if (uiState.showReportDialog) {
         AlertDialog(
             onDismissRequest = { if (!uiState.isReporting) viewModel.setReportDialogVisible(false) },
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Laporkan ${profile?.firstName ?: "pengguna"}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -602,50 +610,24 @@ fun UserProfileScreen(
     }
 
     if (uiState.showRemoveMutualDialog) {
-        AlertDialog(
-            onDismissRequest = { viewModel.setRemoveMutualDialogVisible(false) },
-            title = { Text("Putuskan mutual?") },
-            text = { Text("Kontak khusus mutual tidak akan saling terlihat lagi sampai kalian mutualan ulang.") },
-            confirmButton = {
-                Button(
-                    onClick = viewModel::confirmRemoveMutual,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    )
-                ) {
-                    Text("Putuskan")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.setRemoveMutualDialogVisible(false) }) {
-                    Text("Batal")
-                }
-            }
+        KenalanConfirmDialog(
+            title = "Putuskan mutual?",
+            message = "Kontak khusus mutual tidak akan saling terlihat lagi sampai kalian mutualan ulang.",
+            confirmLabel = "Putuskan",
+            icon = Icons.Rounded.HeartBroken,
+            onConfirm = viewModel::confirmRemoveMutual,
+            onDismiss = { viewModel.setRemoveMutualDialogVisible(false) }
         )
     }
 
     if (uiState.showBlockDialog) {
-        AlertDialog(
-            onDismissRequest = { viewModel.setBlockDialogVisible(false) },
-            title = { Text("Blokir ${profile?.firstName ?: "pengguna"}?") },
-            text = { Text("Kalian tidak akan saling melihat di Explore dan semua PING pending akan dibatalkan.") },
-            confirmButton = {
-                Button(
-                    onClick = { viewModel.confirmBlock(onBlocked = onBack) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    )
-                ) {
-                    Text("Blokir")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.setBlockDialogVisible(false) }) {
-                    Text("Batal")
-                }
-            }
+        KenalanConfirmDialog(
+            title = "Blokir ${profile?.firstName ?: "pengguna"}?",
+            message = "Kalian tidak akan saling melihat di Explore dan semua PING pending akan dibatalkan.",
+            confirmLabel = "Blokir",
+            icon = Icons.Rounded.Block,
+            onConfirm = { viewModel.confirmBlock(onBlocked = onBack) },
+            onDismiss = { viewModel.setBlockDialogVisible(false) }
         )
     }
 }

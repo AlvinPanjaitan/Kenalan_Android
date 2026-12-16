@@ -42,7 +42,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -72,6 +71,7 @@ import com.kenalan.app.ui.components.ColorCodeBadge
 import com.kenalan.app.ui.components.ColorCodePickerSheet
 import com.kenalan.app.ui.components.KenalanErrorState
 import com.kenalan.app.ui.components.KenalanLoadingState
+import com.kenalan.app.ui.components.KenalanTopToastHost
 import com.kenalan.app.ui.components.SocialLinksSection
 import com.kenalan.app.ui.components.UserAvatar
 import com.kenalan.app.ui.theme.Kenalan500
@@ -102,11 +102,11 @@ fun ProfileTabScreen(
 
     val profile = uiState.profile
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = {
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
             Column {
                 TopAppBar(
                     title = {
@@ -347,6 +347,12 @@ fun ProfileTabScreen(
                 }
             }
         }
+        }
+
+        KenalanTopToastHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 
     if (uiState.isStatusSheetOpen && profile != null) {

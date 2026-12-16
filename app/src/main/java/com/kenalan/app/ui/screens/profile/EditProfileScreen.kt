@@ -50,7 +50,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -86,6 +85,7 @@ import com.kenalan.app.domain.model.UserProfile
 import com.kenalan.app.ui.components.ColorCodePickerList
 import com.kenalan.app.ui.components.KenalanErrorState
 import com.kenalan.app.ui.components.KenalanLoadingState
+import com.kenalan.app.ui.components.KenalanTopToastHost
 import com.kenalan.app.ui.components.UserAvatar
 import com.kenalan.app.ui.theme.KenalanThemeTokens
 
@@ -119,13 +119,13 @@ fun EditProfileScreen(
     val presetUrls = remember { AvatarPresets.presets.map { it.url }.toSet() }
     val hasCustomPhoto = uiState.avatarUrl.isNotBlank() && uiState.avatarUrl !in presetUrls
 
-    Scaffold(
-        modifier = modifier
-            .fillMaxSize()
-            .imePadding(),
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = {
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding(),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
             Column {
                 TopAppBar(
                     title = {
@@ -683,6 +683,12 @@ fun EditProfileScreen(
                 }
             }
         }
+        }
+
+        KenalanTopToastHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 }
 

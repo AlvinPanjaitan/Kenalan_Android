@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,11 +39,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -69,8 +66,10 @@ import com.kenalan.app.domain.model.PlaceNameInfo
 import com.kenalan.app.domain.model.UserProfile
 import com.kenalan.app.domain.model.WeatherInfo
 import com.kenalan.app.ui.components.ColorCodeBadge
+import com.kenalan.app.ui.components.KenalanConfirmDialog
 import com.kenalan.app.ui.components.KenalanErrorState
 import com.kenalan.app.ui.components.KenalanLoadingState
+import com.kenalan.app.ui.components.KenalanTopToastHost
 import com.kenalan.app.ui.components.LocationStampCard
 import com.kenalan.app.ui.components.SendPingSheet
 import com.kenalan.app.ui.components.StampMapView
@@ -128,11 +127,11 @@ fun MapTabScreen(
 
     val peopleNearby = uiState.peopleNearbyCount(currentUserId)
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = {
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
             Column {
                 TopAppBar(
                     title = {
@@ -447,6 +446,12 @@ fun MapTabScreen(
                 }
             }
         }
+        }
+
+        KenalanTopToastHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 
     if (uiState.isMapExpanded) {
@@ -533,26 +538,12 @@ fun MapTabScreen(
     }
 
     if (uiState.pendingDeleteStamp != null) {
-        AlertDialog(
-            onDismissRequest = { viewModel.requestDeleteStamp(null) },
-            title = { Text("Hapus Location Stamp?") },
-            text = { Text("Stamp beserta semua balasan di thread-nya akan dihapus permanen.") },
-            confirmButton = {
-                Button(
-                    onClick = viewModel::confirmDeleteStamp,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    )
-                ) {
-                    Text("Hapus")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.requestDeleteStamp(null) }) {
-                    Text("Batal")
-                }
-            }
+        KenalanConfirmDialog(
+            title = "Hapus Location Stamp?",
+            message = "Stamp beserta semua balasan di thread-nya akan dihapus permanen.",
+            confirmLabel = "Hapus",
+            onConfirm = viewModel::confirmDeleteStamp,
+            onDismiss = { viewModel.requestDeleteStamp(null) }
         )
     }
 }

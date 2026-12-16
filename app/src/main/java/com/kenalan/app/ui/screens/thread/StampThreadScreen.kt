@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -30,9 +31,6 @@ import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,11 +41,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -69,9 +65,11 @@ import com.kenalan.app.domain.model.ColorCode
 import com.kenalan.app.domain.model.StampAudience
 import com.kenalan.app.domain.model.StampReply
 import com.kenalan.app.ui.components.ColorCodeBadge
+import com.kenalan.app.ui.components.KenalanConfirmDialog
 import com.kenalan.app.ui.components.KenalanEmptyState
 import com.kenalan.app.ui.components.KenalanErrorState
 import com.kenalan.app.ui.components.KenalanLoadingState
+import com.kenalan.app.ui.components.KenalanTopToastHost
 import com.kenalan.app.ui.components.UserAvatar
 import com.kenalan.app.ui.screens.map.StampLocationSheet
 import com.kenalan.app.util.DeviceLocationHelper
@@ -112,13 +110,13 @@ fun StampThreadScreen(
     val stamp = uiState.stamp
     val isOwn = stamp?.userId == currentUserId
 
-    Scaffold(
-        modifier = modifier
-            .fillMaxSize()
-            .imePadding(),
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = {
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding(),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
             TopAppBar(
                 title = {
                     Column {
@@ -431,6 +429,12 @@ fun StampThreadScreen(
                 }
             }
         }
+        }
+
+        KenalanTopToastHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 
     if (uiState.showLocationSheet && stamp != null) {
@@ -455,26 +459,12 @@ fun StampThreadScreen(
     }
 
     if (uiState.showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { viewModel.setDeleteDialogVisible(false) },
-            title = { Text("Hapus Location Stamp?") },
-            text = { Text("Stamp beserta semua balasan di thread ini akan dihapus permanen.") },
-            confirmButton = {
-                Button(
-                    onClick = { viewModel.confirmDelete(onDeleted) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    )
-                ) {
-                    Text("Hapus")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.setDeleteDialogVisible(false) }) {
-                    Text("Batal")
-                }
-            }
+        KenalanConfirmDialog(
+            title = "Hapus Location Stamp?",
+            message = "Stamp beserta semua balasan di thread ini akan dihapus permanen.",
+            confirmLabel = "Hapus",
+            onConfirm = { viewModel.confirmDelete(onDeleted) },
+            onDismiss = { viewModel.setDeleteDialogVisible(false) }
         )
     }
 }

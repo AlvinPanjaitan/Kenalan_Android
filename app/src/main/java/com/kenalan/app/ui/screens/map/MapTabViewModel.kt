@@ -278,7 +278,7 @@ class MapTabViewModel(
                 _uiState.update {
                     it.copy(
                         stamps = it.stamps.filterNot { s -> s.id == target.id },
-                        snackbarMessage = "Stamp berhasil dihapus."
+                        snackbarMessage = "Stamp dihapus."
                     )
                 }
             } catch (e: Exception) {
