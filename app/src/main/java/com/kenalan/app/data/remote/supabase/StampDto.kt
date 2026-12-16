@@ -2,6 +2,7 @@ package com.kenalan.app.data.remote.supabase
 
 import com.kenalan.app.domain.model.LocationStamp
 import com.kenalan.app.domain.model.StampAudience
+import com.kenalan.app.domain.model.StampReply
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -27,6 +28,16 @@ data class StampRowDto(
 )
 
 @Serializable
+data class StampReplyRowDto(
+    val id: String,
+    @SerialName("stamp_id") val stampId: String,
+    @SerialName("user_id") val userId: String,
+    val message: String = "",
+    @SerialName("created_at") val createdAt: String = "",
+    val profile: ProfileRowDto? = null
+)
+
+@Serializable
 data class CreateStampPayloadDto(
     @SerialName("user_id") val userId: String,
     val message: String,
@@ -35,6 +46,13 @@ data class CreateStampPayloadDto(
     val lat: Double,
     val lng: Double,
     val audience: String
+)
+
+@Serializable
+data class CreateStampReplyPayloadDto(
+    @SerialName("stamp_id") val stampId: String,
+    @SerialName("user_id") val userId: String,
+    val message: String
 )
 
 @Serializable
@@ -60,5 +78,16 @@ fun StampRowDto.toDomain(): LocationStamp {
         expiresAt = expiresAt.orEmpty(),
         author = profile?.toDomain(),
         replyCount = replies
+    )
+}
+
+fun StampReplyRowDto.toDomain(): StampReply {
+    return StampReply(
+        id = id,
+        stampId = stampId,
+        userId = userId,
+        message = message,
+        createdAt = createdAt,
+        author = profile?.toDomain()
     )
 }

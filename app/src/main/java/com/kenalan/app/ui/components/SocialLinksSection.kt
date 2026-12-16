@@ -2,6 +2,7 @@ package com.kenalan.app.ui.components
 
 import android.content.Intent
 import android.net.Uri
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,11 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Phone
-import androidx.compose.material.icons.rounded.WorkOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,13 +24,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.kenalan.app.R
 import com.kenalan.app.domain.model.SocialNetwork
 import com.kenalan.app.domain.model.SocialVisibility
 import com.kenalan.app.domain.model.UserProfile
@@ -123,14 +121,14 @@ fun SocialLinksSection(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(networkBrandColor(link.network)),
+                            .background(networkBrandBrush(link.network)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = networkIcon(link.network),
+                            painter = painterResource(id = networkIconRes(link.network)),
                             contentDescription = link.network.label,
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
+                            tint = if (link.network == SocialNetwork.SPOTIFY) Color.Unspecified else Color.White,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
 
@@ -196,18 +194,21 @@ fun SocialLinksSection(
     }
 }
 
-private fun networkBrandColor(network: SocialNetwork): Color = when (network) {
-    SocialNetwork.INSTAGRAM -> Color(0xFFE1306C)
-    SocialNetwork.LINKEDIN -> Color(0xFF0A66C2)
-    SocialNetwork.WHATSAPP -> Color(0xFF25D366)
-    SocialNetwork.LINE -> Color(0xFF06C755)
-    SocialNetwork.SPOTIFY -> Color(0xFF1DB954)
+private fun networkBrandBrush(network: SocialNetwork): Brush = when (network) {
+    SocialNetwork.INSTAGRAM -> Brush.linearGradient(
+        listOf(Color(0xFFD946EF), Color(0xFFF43F5E), Color(0xFFFBBF24))
+    )
+    SocialNetwork.LINKEDIN -> Brush.linearGradient(listOf(Color(0xFF0A66C2), Color(0xFF0A66C2)))
+    SocialNetwork.WHATSAPP -> Brush.linearGradient(listOf(Color(0xFF25D366), Color(0xFF25D366)))
+    SocialNetwork.LINE -> Brush.linearGradient(listOf(Color(0xFF06C755), Color(0xFF06C755)))
+    SocialNetwork.SPOTIFY -> Brush.linearGradient(listOf(Color(0xFF1DB954), Color(0xFF1DB954)))
 }
 
-private fun networkIcon(network: SocialNetwork): ImageVector = when (network) {
-    SocialNetwork.INSTAGRAM -> Icons.Rounded.CameraAlt
-    SocialNetwork.LINKEDIN -> Icons.Rounded.WorkOutline
-    SocialNetwork.WHATSAPP -> Icons.Rounded.Phone
-    SocialNetwork.LINE -> Icons.Rounded.ChatBubbleOutline
-    SocialNetwork.SPOTIFY -> Icons.Rounded.MusicNote
+@DrawableRes
+private fun networkIconRes(network: SocialNetwork): Int = when (network) {
+    SocialNetwork.INSTAGRAM -> R.drawable.ic_social_instagram
+    SocialNetwork.LINKEDIN -> R.drawable.ic_social_linkedin
+    SocialNetwork.WHATSAPP -> R.drawable.ic_social_whatsapp
+    SocialNetwork.LINE -> R.drawable.ic_social_line
+    SocialNetwork.SPOTIFY -> R.drawable.ic_social_spotify
 }

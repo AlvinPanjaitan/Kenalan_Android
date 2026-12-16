@@ -1,49 +1,67 @@
 package com.kenalan.app.ui.screens.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kenalan.app.data.AppContainer
 import com.kenalan.app.domain.model.UserProfile
-import com.kenalan.app.ui.components.KenalanEmptyState
 import com.kenalan.app.ui.navigation.MainTab
+import com.kenalan.app.ui.screens.explore.ExploreTabScreen
+import com.kenalan.app.ui.screens.explore.ExploreViewModel
 import com.kenalan.app.ui.screens.map.MapTabScreen
 import com.kenalan.app.ui.screens.map.MapTabViewModel
+import com.kenalan.app.ui.screens.mutualan.MutualanTabScreen
+import com.kenalan.app.ui.screens.mutualan.MutualanViewModel
 import com.kenalan.app.ui.screens.profile.ProfileTabScreen
 import com.kenalan.app.ui.screens.profile.ProfileTabViewModel
+import com.kenalan.app.ui.theme.BlushDefault
 
 @Composable
 fun MainShellScreen(
     userId: String,
-    initialProfile: UserProfile?,
+    currentProfile: UserProfile?,
     container: AppContainer,
     onOpenSettings: () -> Unit,
+    onOpenEditProfile: () -> Unit,
+    onOpenStampThread: (String) -> Unit,
+    onOpenStampHistory: (String) -> Unit,
+    onOpenUserProfile: (String) -> Unit,
     onProfileUpdated: (UserProfile) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -59,54 +77,16 @@ fun MainShellScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface
-            ) {
-                MainTab.entries.forEach { tab ->
-                    val isSelected = tab == selectedTab
-                    NavigationBarItem(
-                        selected = isSelected,
-                        onClick = {
-                            selectedTabName = tab.name
-                            if (tab == MainTab.MUTUALAN) {
-                                shellViewModel.refreshPendingPingCount()
-                            }
-                        },
-                        icon = {
-                            if (tab == MainTab.MUTUALAN && pendingPingCount > 0) {
-                                BadgedBox(
-                                    badge = {
-                                        Badge {
-                                            Text(
-                                                text = if (pendingPingCount > 9) {
-                                                    "9+"
-                                                } else {
-                                                    pendingPingCount.toString()
-                                                }
-                                            )
-                                        }
-                                    }
-                                ) {
-                                    Icon(imageVector = tab.icon, contentDescription = tab.label)
-                                }
-                            } else {
-                                Icon(imageVector = tab.icon, contentDescription = tab.label)
-                            }
-                        },
-                        label = {
-                            Text(
-                                text = tab.label,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                            )
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    )
+            KenalanBottomNavBar(
+                selectedTab = selectedTab,
+                pendingPingCount = pendingPingCount,
+                onSelectTab = { tab ->
+                    selectedTabName = tab.name
+                    if (tab == MainTab.MUTUALAN) {
+                        shellViewModel.refreshPendingPingCount()
+                    }
                 }
-            }
+            )
         }
     ) { innerPadding ->
         Box(
@@ -127,33 +107,47 @@ fun MainShellScreen(
                     )
                     MapTabScreen(
                         currentUserId = userId,
-                        currentProfile = initialProfile,
+                        currentProfile = currentProfile,
                         viewModel = mapVm,
                         onOpenProfileTab = { selectedTabName = MainTab.PROFILE.name },
-                        onOpenStampThread = { stamp -> mapVm.inspectStampLocation(stamp) },
-                        onOpenUserProfile = { }
+                        onOpenStampThread = { stamp -> onOpenStampThread(stamp.id) },
+                        onOpenUserProfile = onOpenUserProfile
                     )
                 }
 
-                MainTab.EXPLORE -> TabSectionFrame(
-                    title = "Explore",
-                    subtitle = "Temukan teman baru sesuai status & fakultas",
-                    icon = Icons.Rounded.Explore,
-                    emptyTitle = "Rekomendasi Teman Kampus",
-                    emptySubtitle = "Daftar mahasiswa yang terbuka untuk diajak mutualan akan tampil di tab ini."
-                )
+                MainTab.EXPLORE -> {
+                    val exploreVm: ExploreViewModel = viewModel(
+                        key = "explore_tab_$userId",
+                        factory = ExploreViewModel.factory(
+                            currentUserId = userId,
+                            socialRepository = container.socialRepository,
+                            profileRepository = container.profileRepository,
+                            stampRepository = container.stampRepository
+                        )
+                    )
+                    ExploreTabScreen(
+                        currentProfile = currentProfile,
+                        viewModel = exploreVm,
+                        onOpenUserProfile = onOpenUserProfile,
+                        onProfileUpdated = onProfileUpdated
+                    )
+                }
 
-                MainTab.MUTUALAN -> TabSectionFrame(
-                    title = "Mutualan",
-                    subtitle = "PING masuk, PING terkirim, dan daftar koneksi",
-                    icon = Icons.Rounded.AutoAwesome,
-                    emptyTitle = if (pendingPingCount > 0) {
-                        "Ada $pendingPingCount PING masuk menunggu"
-                    } else {
-                        "Koneksi & PING"
-                    },
-                    emptySubtitle = "Kelola permintaan PING masuk, pantau PING terkirim, dan lihat daftar mutualan di tab ini."
-                )
+                MainTab.MUTUALAN -> {
+                    val mutualanVm: MutualanViewModel = viewModel(
+                        key = "mutualan_tab_$userId",
+                        factory = MutualanViewModel.factory(
+                            currentUserId = userId,
+                            socialRepository = container.socialRepository
+                        )
+                    )
+                    MutualanTabScreen(
+                        viewModel = mutualanVm,
+                        onOpenUserProfile = onOpenUserProfile,
+                        onOpenExploreTab = { selectedTabName = MainTab.EXPLORE.name },
+                        onPendingCountChanged = shellViewModel::updatePendingPingCount
+                    )
+                }
 
                 MainTab.PROFILE -> {
                     val profileVm: ProfileTabViewModel = viewModel(
@@ -161,11 +155,17 @@ fun MainShellScreen(
                         factory = ProfileTabViewModel.factory(
                             userId = userId,
                             profileRepository = container.profileRepository,
-                            initialProfile = initialProfile
+                            initialProfile = currentProfile
                         )
                     )
+                    LaunchedEffect(currentProfile) {
+                        profileVm.syncProfile(currentProfile)
+                    }
                     ProfileTabScreen(
                         viewModel = profileVm,
+                        onOpenEditProfile = onOpenEditProfile,
+                        onOpenMutualanTab = { selectedTabName = MainTab.MUTUALAN.name },
+                        onOpenStampHistory = { onOpenStampHistory(userId) },
                         onOpenSettings = onOpenSettings,
                         onProfileUpdated = onProfileUpdated
                     )
@@ -175,48 +175,96 @@ fun MainShellScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TabSectionFrame(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    emptyTitle: String,
-    emptySubtitle: String
+private fun KenalanBottomNavBar(
+    selectedTab: MainTab,
+    pendingPingCount: Int,
+    onSelectTab: (MainTab) -> Unit
 ) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
-                        )
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(modifier = Modifier.navigationBarsPadding()) {
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                MainTab.entries.forEach { tab ->
+                    val isSelected = tab == selectedTab
+                    val tint = if (isSelected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        }
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            KenalanEmptyState(
-                icon = icon,
-                title = emptyTitle,
-                subtitle = emptySubtitle
-            )
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = { onSelectTab(tab) }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isSelected) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .width(38.dp)
+                                    .height(2.5.dp)
+                                    .clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
+                                    .background(MaterialTheme.colorScheme.primary)
+                            )
+                        }
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.TopEnd) {
+                                Icon(
+                                    imageVector = tab.icon,
+                                    contentDescription = tab.label,
+                                    tint = tint,
+                                    modifier = Modifier.size(if (isSelected) 24.dp else 22.dp)
+                                )
+                                if (tab == MainTab.MUTUALAN && pendingPingCount > 0) {
+                                    Box(
+                                        modifier = Modifier
+                                            .offset(x = 7.dp, y = (-4).dp)
+                                            .size(16.dp)
+                                            .clip(CircleShape)
+                                            .background(BlushDefault),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = if (pendingPingCount > 9) "9+" else pendingPingCount.toString(),
+                                            color = Color.White,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = tab.label,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = tint
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

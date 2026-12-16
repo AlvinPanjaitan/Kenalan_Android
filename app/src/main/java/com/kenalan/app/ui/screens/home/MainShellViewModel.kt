@@ -31,6 +31,10 @@ class MainShellViewModel(
         }
     }
 
+    fun updatePendingPingCount(count: Int) {
+        _pendingPingCount.value = count.coerceAtLeast(0)
+    }
+
     companion object {
         fun factory(
             userId: String,

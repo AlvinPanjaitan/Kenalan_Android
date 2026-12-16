@@ -197,6 +197,12 @@ class ProfileTabViewModel(
         _uiState.update { it.copy(snackbarMessage = null) }
     }
 
+    fun syncProfile(profile: UserProfile?) {
+        if (profile != null && profile != _uiState.value.profile) {
+            _uiState.update { it.copy(profile = profile, isLoading = false) }
+        }
+    }
+
     companion object {
         fun factory(
             userId: String,

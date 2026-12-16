@@ -36,7 +36,7 @@ class SessionViewModel(
     val themeMode: StateFlow<ThemeMode> = settingsDataStore.themeMode.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = ThemeMode.SYSTEM
+        initialValue = ThemeMode.LIGHT
     )
 
     init {

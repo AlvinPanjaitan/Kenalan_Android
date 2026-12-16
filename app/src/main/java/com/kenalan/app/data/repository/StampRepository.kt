@@ -4,11 +4,14 @@ import android.content.Context
 import android.net.Uri
 import com.kenalan.app.data.remote.supabase.CreatePingPayloadDto
 import com.kenalan.app.data.remote.supabase.CreateStampPayloadDto
+import com.kenalan.app.data.remote.supabase.CreateStampReplyPayloadDto
+import com.kenalan.app.data.remote.supabase.StampReplyRowDto
 import com.kenalan.app.data.remote.supabase.StampRowDto
 import com.kenalan.app.data.remote.supabase.SupabaseClientProvider
 import com.kenalan.app.data.remote.supabase.toDomain
 import com.kenalan.app.domain.model.LocationStamp
 import com.kenalan.app.domain.model.StampAudience
+import com.kenalan.app.domain.model.StampReply
 import com.kenalan.app.util.GeoUtils
 import com.kenalan.app.util.ImageCompressionHelper
 import com.kenalan.app.util.TimeUtils
@@ -43,6 +46,98 @@ class StampRepository(
             throw IllegalStateException("Gagal memuat stamp: ${e.message}")
         }
         return rows.map { it.toDomain() }
+    }
+
+    suspend fun fetchStamp(stampId: String): LocationStamp? {
+        if (stampId.isBlank()) return null
+        val row = try {
+            client.postgrest.from("location_stamps")
+                .select(
+                    columns = Columns.raw(
+                        "$STAMP_COLUMNS, profile:profiles($PROFILE_EMBED), reply_count:stamp_replies(count)"
+                    )
+                ) {
+                    filter { eq("id", stampId) }
+                }
+                .decodeSingleOrNull<StampRowDto>()
+        } catch (e: Exception) {
+            throw IllegalStateException("Gagal memuat stamp: ${e.message}")
+        }
+        return row?.toDomain()
+    }
+
+    suspend fun fetchStampHistory(
+        userId: String,
+        windowMs: Long = TimeUtils.STAMP_HISTORY_MS
+    ): List<LocationStamp> {
+        if (userId.isBlank()) return emptyList()
+        val rows = try {
+            client.postgrest.from("location_stamps")
+                .select(
+                    columns = Columns.raw(
+                        "$STAMP_COLUMNS, profile:profiles($PROFILE_EMBED), reply_count:stamp_replies(count)"
+                    )
+                ) {
+                    filter {
+                        eq("user_id", userId)
+                        gte("created_at", TimeUtils.isoSince(windowMs))
+                    }
+                    order(column = "created_at", order = Order.DESCENDING)
+                }
+                .decodeList<StampRowDto>()
+        } catch (e: Exception) {
+            throw IllegalStateException("Gagal memuat history stamp: ${e.message}")
+        }
+        return rows.map { it.toDomain() }
+    }
+
+    suspend fun fetchStampReplies(stampId: String): List<StampReply> {
+        if (stampId.isBlank()) return emptyList()
+        val rows = try {
+            client.postgrest.from("stamp_replies")
+                .select(
+                    columns = Columns.raw("id,stamp_id,user_id,message,created_at,profile:profiles($PROFILE_EMBED)")
+                ) {
+                    filter { eq("stamp_id", stampId) }
+                    order(column = "created_at", order = Order.ASCENDING)
+                }
+                .decodeList<StampReplyRowDto>()
+        } catch (e: Exception) {
+            throw IllegalStateException("Gagal memuat balasan: ${e.message}")
+        }
+        return rows.map { it.toDomain() }
+    }
+
+    suspend fun createStampReply(
+        stampId: String,
+        userId: String,
+        message: String
+    ): StampReply {
+        val trimmed = message.trim()
+        if (trimmed.length !in 1..500) {
+            throw IllegalArgumentException("Balasan harus berisi 1 sampai 500 karakter.")
+        }
+
+        val row = try {
+            client.postgrest.from("stamp_replies")
+                .insert(
+                    CreateStampReplyPayloadDto(
+                        stampId = stampId,
+                        userId = userId,
+                        message = trimmed
+                    )
+                ) {
+                    select(
+                        columns = Columns.raw(
+                            "id,stamp_id,user_id,message,created_at,profile:profiles($PROFILE_EMBED)"
+                        )
+                    )
+                }
+                .decodeSingle<StampReplyRowDto>()
+        } catch (e: Exception) {
+            throw IllegalStateException("Gagal mengirim balasan: ${e.message}")
+        }
+        return row.toDomain()
     }
 
     suspend fun uploadImageToBucket(

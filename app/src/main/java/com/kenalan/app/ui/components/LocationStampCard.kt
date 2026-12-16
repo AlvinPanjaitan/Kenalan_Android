@@ -81,6 +81,7 @@ fun LocationStampCard(
                     avatarUrl = author?.avatarUrl,
                     displayName = authorName,
                     size = 44.dp,
+                    colorCode = author?.colorCode ?: ColorCode.DEFAULT,
                     modifier = Modifier.clickable(onClick = onOpenProfile)
                 )
 

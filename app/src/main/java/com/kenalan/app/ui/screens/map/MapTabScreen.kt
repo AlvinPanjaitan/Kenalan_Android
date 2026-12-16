@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -24,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Radar
@@ -35,10 +35,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -50,15 +50,14 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -70,10 +69,10 @@ import com.kenalan.app.domain.model.PlaceNameInfo
 import com.kenalan.app.domain.model.UserProfile
 import com.kenalan.app.domain.model.WeatherInfo
 import com.kenalan.app.ui.components.ColorCodeBadge
-import com.kenalan.app.ui.components.KenalanEmptyState
 import com.kenalan.app.ui.components.KenalanErrorState
 import com.kenalan.app.ui.components.KenalanLoadingState
 import com.kenalan.app.ui.components.LocationStampCard
+import com.kenalan.app.ui.components.SendPingSheet
 import com.kenalan.app.ui.components.StampMapView
 import com.kenalan.app.ui.theme.KenalanThemeTokens
 import com.kenalan.app.util.DeviceLocationHelper
@@ -93,7 +92,6 @@ fun MapTabScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-    var pendingDraftLocationFill by remember { mutableStateOf(false) }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -101,18 +99,16 @@ fun MapTabScreen(
         val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         if (granted) {
-            viewModel.fetchDeviceLocation(context, alsoFillDraftLocation = pendingDraftLocationFill)
+            viewModel.fetchDeviceLocation(context)
         } else {
             viewModel.onLocationPermissionDenied()
         }
-        pendingDraftLocationFill = false
     }
 
-    fun triggerLocationRequest(fillDraftLocation: Boolean = false) {
+    fun triggerLocationRequest() {
         if (DeviceLocationHelper.hasLocationPermission(context)) {
-            viewModel.fetchDeviceLocation(context, alsoFillDraftLocation = fillDraftLocation)
+            viewModel.fetchDeviceLocation(context)
         } else {
-            pendingDraftLocationFill = fillDraftLocation
             locationPermissionLauncher.launch(
                 arrayOf(
                     Manifest.permission.ACCESS_FINE_LOCATION,
@@ -137,40 +133,58 @@ fun MapTabScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Map",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
-                        )
-                        Text(
-                            text = "$peopleNearby orang aktif di sekitarmu",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                actions = {
-                    if (currentProfile != null) {
-                        ColorCodeBadge(
-                            code = currentProfile.colorCode,
-                            compact = true,
-                            onClick = onOpenProfileTab,
-                            modifier = Modifier.padding(end = 12.dp)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = "Map",
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                            )
+                            Text(
+                                text = "$peopleNearby orang aktif di sekitarmu",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    actions = {
+                        if (currentProfile != null) {
+                            ColorCodeBadge(
+                                code = currentProfile.colorCode,
+                                compact = true,
+                                onClick = onOpenProfileTab,
+                                modifier = Modifier.padding(end = 12.dp)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
                 )
-            )
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                )
+            }
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = viewModel::openCreateSheet,
-                icon = { Icon(imageVector = Icons.Rounded.Add, contentDescription = null) },
-                text = { Text("Stamp Location", fontWeight = FontWeight.Bold) },
+                shape = RoundedCornerShape(999.dp),
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                },
+                text = {
+                    Text(
+                        text = "Stamp Location",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             )
@@ -201,24 +215,16 @@ fun MapTabScreen(
                         start = 18.dp,
                         end = 18.dp,
                         top = 14.dp,
-                        bottom = 96.dp
+                        bottom = 112.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    item(key = "weather_context") {
-                        WeatherContextBanner(
-                            weather = uiState.weather,
-                            areaInfo = uiState.areaInfo,
-                            isLoading = uiState.isLoadingContext
-                        )
-                    }
-
                     item(key = "interactive_map") {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(250.dp)
+                                    .height(276.dp)
                                     .clip(RoundedCornerShape(24.dp))
                             ) {
                                 Surface(
@@ -236,6 +242,16 @@ fun MapTabScreen(
                                     )
                                 }
 
+                                WeatherOverlayPill(
+                                    weather = uiState.weather,
+                                    areaInfo = uiState.areaInfo,
+                                    isLoading = uiState.isLoadingContext,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .padding(10.dp)
+                                        .widthIn(max = 220.dp)
+                                )
+
                                 Row(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
@@ -245,7 +261,7 @@ fun MapTabScreen(
                                 ) {
                                     val geoActive = uiState.userCoords != null
                                     Surface(
-                                        onClick = { triggerLocationRequest(fillDraftLocation = false) },
+                                        onClick = { triggerLocationRequest() },
                                         enabled = !uiState.isLocating,
                                         shape = RoundedCornerShape(999.dp),
                                         color = if (geoActive) {
@@ -293,7 +309,7 @@ fun MapTabScreen(
                                             Icon(
                                                 imageVector = Icons.Rounded.OpenInFull,
                                                 contentDescription = "Perbesar peta",
-                                                tint = MaterialTheme.colorScheme.onSurface,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                         }
@@ -311,7 +327,7 @@ fun MapTabScreen(
                                 )
                             } else {
                                 Text(
-                                    text = "Geser buat jelajah peta OpenStreetMap. Ketuk pin untuk lihat detail lokasi stamp.",
+                                    text = "Geser buat jelajah peta. Ketuk pin buat buka detail stamp-nya.",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 4.dp)
@@ -353,7 +369,8 @@ fun MapTabScreen(
                             IconButton(onClick = viewModel::loadFeed) {
                                 Icon(
                                     imageVector = Icons.Rounded.Refresh,
-                                    contentDescription = "Muat ulang feed"
+                                    contentDescription = "Muat ulang feed",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -361,13 +378,51 @@ fun MapTabScreen(
 
                     if (uiState.stamps.isEmpty()) {
                         item(key = "empty_feed") {
-                            KenalanEmptyState(
-                                icon = Icons.Rounded.LocationOn,
-                                title = "Belum ada stamp di sekitarmu",
-                                subtitle = "Jadi yang pertama tempel Location Stamp hari ini dan ajak teman kampus ngobrol.",
-                                actionLabel = "Buat Stamp Pertama",
-                                onAction = viewModel::openCreateSheet
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 24.dp, horizontal = 16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "📍",
+                                    style = MaterialTheme.typography.headlineLarge
+                                )
+                                Text(
+                                    text = "Belum ada stamp aktif",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = "Semua stamp sudah hangus. Drop stamp pertama hari ini!",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Button(
+                                    onClick = viewModel::openCreateSheet,
+                                    shape = RoundedCornerShape(999.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.primary
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Stamp Location",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                }
+                            }
                         }
                     } else {
                         items(uiState.stamps, key = { it.id }) { stamp ->
@@ -439,7 +494,7 @@ fun MapTabScreen(
             stamp = inspected,
             userCoords = uiState.userCoords,
             isLocating = uiState.isLocating,
-            onRequestLocation = { triggerLocationRequest(fillDraftLocation = false) },
+            onRequestLocation = { triggerLocationRequest() },
             onDismiss = { viewModel.inspectStampLocation(null) }
         )
     }
@@ -450,12 +505,10 @@ fun MapTabScreen(
             locationLabel = uiState.draftLocationLabel,
             uploadedImageUrl = uiState.draftImageUrl,
             audience = uiState.draftAudience,
-            isResolvingPlace = uiState.isResolvingPlace,
             isUploadingPhoto = uiState.isUploadingPhoto,
             isSubmitting = uiState.isSubmittingStamp,
             onMessageChange = viewModel::onDraftMessageChange,
             onLocationLabelChange = viewModel::onDraftLocationLabelChange,
-            onAutoFillLocation = { triggerLocationRequest(fillDraftLocation = true) },
             onPickPhoto = { uri -> viewModel.uploadDraftPhoto(context, uri) },
             onRemovePhoto = viewModel::removeDraftPhoto,
             onAudienceChange = viewModel::onDraftAudienceChange,
@@ -466,53 +519,16 @@ fun MapTabScreen(
 
     val pingTarget = uiState.pingTarget
     if (pingTarget != null) {
-        AlertDialog(
-            onDismissRequest = { if (!uiState.isSendingPing) viewModel.dismissPingDialog() },
-            title = {
-                Text("Kirim PING ke ${pingTarget.author?.firstName ?: "pengguna"}")
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Tulis sapaan singkat supaya lebih nyaman mulai kenalan.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedTextField(
-                        value = uiState.pingMessage,
-                        onValueChange = viewModel::onPingMessageChange,
-                        minLines = 2,
-                        maxLines = 4,
-                        enabled = !uiState.isSendingPing,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = viewModel::submitPing,
-                    enabled = uiState.pingMessage.trim().isNotEmpty() && !uiState.isSendingPing
-                ) {
-                    if (uiState.isSendingPing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    } else {
-                        Text("Kirim PING")
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = viewModel::dismissPingDialog,
-                    enabled = !uiState.isSendingPing
-                ) {
-                    Text("Batal")
-                }
-            }
+        SendPingSheet(
+            targetName = pingTarget.author?.fullName?.ifBlank { "Pengguna" } ?: "Pengguna",
+            targetMajor = pingTarget.author?.major.orEmpty(),
+            targetAvatarUrl = pingTarget.author?.avatarUrl,
+            targetColorCode = pingTarget.author?.colorCode ?: ColorCode.DEFAULT,
+            message = uiState.pingMessage,
+            isSending = uiState.isSendingPing,
+            onMessageChange = viewModel::onPingMessageChange,
+            onSubmit = viewModel::submitPing,
+            onDismiss = viewModel::dismissPingDialog
         )
     }
 
@@ -542,55 +558,53 @@ fun MapTabScreen(
 }
 
 @Composable
-private fun WeatherContextBanner(
+private fun WeatherOverlayPill(
     weather: WeatherInfo?,
     areaInfo: PlaceNameInfo?,
-    isLoading: Boolean
+    isLoading: Boolean,
+    modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
+        modifier = modifier,
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+        shadowElevation = 4.dp
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             if (isLoading && weather == null) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(12.dp),
                     strokeWidth = 2.dp
                 )
                 Text(
-                    text = "Memuat info cuaca & area sekitar…",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "Cuaca…",
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 Text(
-                    text = weather?.emoji ?: "📍",
-                    style = MaterialTheme.typography.headlineMedium
+                    text = weather?.emoji ?: "🌤️",
+                    style = MaterialTheme.typography.labelLarge
                 )
-                Column(modifier = Modifier.weight(1f)) {
-                    val tempText = weather?.let { "${it.temperatureC.roundToInt()}°C · ${it.summary}" }
-                        ?: "Sekitar kampus"
-                    Text(
-                        text = tempText,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = areaInfo?.areaName?.ifBlank { "Area Kampus" } ?: "Area Kampus",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                val label = buildString {
+                    if (weather != null) append("${weather.temperatureC.roundToInt()}°C")
+                    val area = areaInfo?.areaName?.trim().orEmpty()
+                    if (area.isNotEmpty()) {
+                        if (isNotEmpty()) append(" · ")
+                        append(area)
+                    }
+                }.ifBlank { "Area kampus" }
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

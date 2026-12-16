@@ -40,7 +40,6 @@ data class MapTabUiState(
     val draftLocationLabel: String = "",
     val draftImageUrl: String? = null,
     val draftAudience: StampAudience = StampAudience.PUBLIC,
-    val isResolvingPlace: Boolean = false,
     val isUploadingPhoto: Boolean = false,
     val isSubmittingStamp: Boolean = false,
     val pingTarget: LocationStamp? = null,
@@ -113,13 +112,12 @@ class MapTabViewModel(
         }
     }
 
-    fun fetchDeviceLocation(context: Context, alsoFillDraftLocation: Boolean = false) {
+    fun fetchDeviceLocation(context: Context) {
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isLocating = true,
-                    locationError = null,
-                    isResolvingPlace = alsoFillDraftLocation
+                    locationError = null
                 )
             }
             val coords = DeviceLocationHelper.getCurrentLocation(context)
@@ -127,7 +125,6 @@ class MapTabViewModel(
                 _uiState.update {
                     it.copy(
                         isLocating = false,
-                        isResolvingPlace = false,
                         locationError = "Gagal mendapatkan lokasi GPS. Pastikan layanan lokasi aktif."
                     )
                 }
@@ -143,23 +140,6 @@ class MapTabViewModel(
             }
 
             loadLocationContext(coords)
-
-            if (alsoFillDraftLocation) {
-                val place = runCatching {
-                    locationContextRepository.reverseGeocode(coords.lat, coords.lng)
-                }.getOrNull()
-                _uiState.update {
-                    it.copy(
-                        isResolvingPlace = false,
-                        draftLocationLabel = place?.shortLabel ?: it.draftLocationLabel,
-                        snackbarMessage = if (place != null) {
-                            "Lokasi terisi otomatis: ${place.shortLabel}"
-                        } else {
-                            "GPS aktif, tapi nama jalan tidak ditemukan."
-                        }
-                    )
-                }
-            }
         }
     }
 
@@ -167,7 +147,6 @@ class MapTabViewModel(
         _uiState.update {
             it.copy(
                 isLocating = false,
-                isResolvingPlace = false,
                 locationError = "Izin lokasi ditolak. Aktifkan izin lokasi di pengaturan perangkat."
             )
         }

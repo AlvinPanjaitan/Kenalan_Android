@@ -27,9 +27,17 @@ import com.kenalan.app.ui.screens.auth.LoginViewModel
 import com.kenalan.app.ui.screens.auth.SessionUiState
 import com.kenalan.app.ui.screens.auth.SessionViewModel
 import com.kenalan.app.ui.screens.auth.WelcomeScreen
+import com.kenalan.app.ui.screens.history.StampHistoryScreen
+import com.kenalan.app.ui.screens.history.StampHistoryViewModel
 import com.kenalan.app.ui.screens.home.MainShellScreen
+import com.kenalan.app.ui.screens.profile.EditProfileScreen
+import com.kenalan.app.ui.screens.profile.EditProfileViewModel
+import com.kenalan.app.ui.screens.profile.UserProfileScreen
+import com.kenalan.app.ui.screens.profile.UserProfileViewModel
 import com.kenalan.app.ui.screens.settings.SettingsScreen
 import com.kenalan.app.ui.screens.settings.SettingsViewModel
+import com.kenalan.app.ui.screens.thread.StampThreadScreen
+import com.kenalan.app.ui.screens.thread.StampThreadViewModel
 
 private val AUTH_ROUTES = setOf(
     Routes.WELCOME,
@@ -180,9 +188,17 @@ fun KenalanNavHost(
             if (authed != null) {
                 MainShellScreen(
                     userId = authed.userId,
-                    initialProfile = authed.profile,
+                    currentProfile = authed.profile,
                     container = container,
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onOpenEditProfile = { navController.navigate(Routes.EDIT_PROFILE) },
+                    onOpenStampThread = { stampId -> navController.navigate(Routes.stampThread(stampId)) },
+                    onOpenStampHistory = { uid -> navController.navigate(Routes.stampHistory(uid)) },
+                    onOpenUserProfile = { uid ->
+                        if (uid != authed.userId) {
+                            navController.navigate(Routes.userProfile(uid))
+                        }
+                    },
                     onProfileUpdated = sessionViewModel::updateProfileInSession
                 )
             }
@@ -190,21 +206,133 @@ fun KenalanNavHost(
 
         composable(Routes.SETTINGS) {
             val authed = sessionState as? SessionUiState.Authenticated
-            val settingsVm: SettingsViewModel = viewModel(
-                factory = SettingsViewModel.factory(container.settingsDataStore)
-            )
-            SettingsScreen(
-                viewModel = settingsVm,
-                email = authed?.email.orEmpty(),
-                onBack = { navController.popBackStack() },
-                onSignOut = {
-                    sessionViewModel.signOut {
-                        navController.navigate(Routes.WELCOME) {
-                            popUpTo(0) { inclusive = true }
+            if (authed != null) {
+                val settingsVm: SettingsViewModel = viewModel(
+                    key = "settings_${authed.userId}",
+                    factory = SettingsViewModel.factory(
+                        userId = authed.userId,
+                        settingsDataStore = container.settingsDataStore,
+                        authRepository = container.authRepository,
+                        socialRepository = container.socialRepository
+                    )
+                )
+                SettingsScreen(
+                    viewModel = settingsVm,
+                    email = authed.email,
+                    onBack = { navController.popBackStack() },
+                    onSignOut = {
+                        sessionViewModel.signOut {
+                            navController.navigate(Routes.WELCOME) {
+                                popUpTo(0) { inclusive = true }
+                            }
                         }
                     }
-                }
-            )
+                )
+            }
+        }
+
+        composable(Routes.EDIT_PROFILE) {
+            val authed = sessionState as? SessionUiState.Authenticated
+            if (authed != null) {
+                val editVm: EditProfileViewModel = viewModel(
+                    key = "edit_profile_${authed.userId}",
+                    factory = EditProfileViewModel.factory(
+                        userId = authed.userId,
+                        profileRepository = container.profileRepository,
+                        stampRepository = container.stampRepository
+                    )
+                )
+                EditProfileScreen(
+                    viewModel = editVm,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { updated ->
+                        sessionViewModel.updateProfileInSession(updated)
+                        navController.popBackStack()
+                    }
+                )
+            }
+        }
+
+        composable(
+            route = Routes.STAMP_THREAD,
+            arguments = listOf(navArgument("stampId") { type = NavType.StringType })
+        ) { entry ->
+            val authed = sessionState as? SessionUiState.Authenticated
+            val stampId = entry.arguments?.getString("stampId").orEmpty()
+            if (authed != null && stampId.isNotBlank()) {
+                val threadVm: StampThreadViewModel = viewModel(
+                    key = "thread_$stampId",
+                    factory = StampThreadViewModel.factory(
+                        stampId = stampId,
+                        currentUserId = authed.userId,
+                        stampRepository = container.stampRepository
+                    )
+                )
+                StampThreadScreen(
+                    currentUserId = authed.userId,
+                    viewModel = threadVm,
+                    onBack = { navController.popBackStack() },
+                    onDeleted = { navController.popBackStack() },
+                    onOpenUserProfile = { uid ->
+                        if (uid != authed.userId) {
+                            navController.navigate(Routes.userProfile(uid))
+                        }
+                    }
+                )
+            }
+        }
+
+        composable(
+            route = Routes.STAMP_HISTORY,
+            arguments = listOf(navArgument("userId") { type = NavType.StringType })
+        ) { entry ->
+            val authed = sessionState as? SessionUiState.Authenticated
+            val targetId = entry.arguments?.getString("userId").orEmpty()
+            if (authed != null && targetId.isNotBlank()) {
+                val historyVm: StampHistoryViewModel = viewModel(
+                    key = "history_$targetId",
+                    factory = StampHistoryViewModel.factory(
+                        targetUserId = targetId,
+                        currentUserId = authed.userId,
+                        profileRepository = container.profileRepository,
+                        stampRepository = container.stampRepository
+                    )
+                )
+                StampHistoryScreen(
+                    viewModel = historyVm,
+                    onBack = { navController.popBackStack() },
+                    onOpenThread = { stamp ->
+                        navController.navigate(Routes.stampThread(stamp.id))
+                    }
+                )
+            }
+        }
+
+        composable(
+            route = Routes.USER_PROFILE,
+            arguments = listOf(navArgument("userId") { type = NavType.StringType })
+        ) { entry ->
+            val authed = sessionState as? SessionUiState.Authenticated
+            val targetId = entry.arguments?.getString("userId").orEmpty()
+            if (authed != null && targetId.isNotBlank()) {
+                val visitorVm: UserProfileViewModel = viewModel(
+                    key = "user_profile_$targetId",
+                    factory = UserProfileViewModel.factory(
+                        targetUserId = targetId,
+                        currentUserId = authed.userId,
+                        profileRepository = container.profileRepository,
+                        socialRepository = container.socialRepository,
+                        stampRepository = container.stampRepository
+                    )
+                )
+                UserProfileScreen(
+                    viewModel = visitorVm,
+                    onBack = { navController.popBackStack() },
+                    onOpenStampHistory = { uid ->
+                        navController.navigate(Routes.stampHistory(uid))
+                    }
+                )
+            }
         }
     }
 }

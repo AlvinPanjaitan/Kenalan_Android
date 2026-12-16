@@ -23,7 +23,8 @@ class SettingsDataStore(private val context: Context) {
     }
 
     val themeMode: Flow<ThemeMode> = context.settingsDataStore.data.map { prefs ->
-        ThemeMode.fromKey(prefs[Keys.THEME_MODE])
+        val raw = prefs[Keys.THEME_MODE]
+        if (raw == null) ThemeMode.LIGHT else ThemeMode.fromKey(raw)
     }
 
     val defaultStampAudience: Flow<StampAudience> = context.settingsDataStore.data.map { prefs ->
